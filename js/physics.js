@@ -98,3 +98,110 @@
         } else if (entity.vy < 0) {
           entity.y = s.y + s.h;
           entity.vy = 0;
+          entity.hitCeiling = true;
+        }
+      }
+    }
+  }
+
+  /**
+   * Sub-stepped movement & collision resolution.
+   * Guarantees entities never tunnel through thin platforms or walls at high velocity.
+   */
+  function moveAndCollide(entity, solids, dt) {
+    entity.onGround = false;
+    entity.groundRef = null;
+    entity.hitWallLeft = false;
+    entity.hitWallRight = false;
+    entity.hitCeiling = false;
+
+    const dx = Math.abs(entity.vx * dt);
+    const dy = Math.abs(entity.vy * dt);
+    const steps = Math.max(1, Math.ceil(Math.max(dx, dy) / MAX_STEP_DISPLACEMENT));
+    const stepDt = dt / steps;
+
+    for (let i = 0; i < steps; i++) {
+      _stepCollision(entity, solids, stepDt);
+    }
+
+    // Ground snap check for downward-moving platforms
+    if (!entity.onGround && entity.vy >= 0) {
+      const feetProbe = { x: entity.x + 2, y: entity.y + entity.h, w: entity.w - 4, h: 3 };
+      for (let i = 0; i < solids.length; i++) {
+        const s = solids[i];
+        if (s === entity || s.passable) continue;
+        if (aabbOverlap(feetProbe, s) && Math.abs(entity.y + entity.h - s.y) <= 3) {
+          entity.y = s.y - entity.h;
+          entity.vy = 0;
+          entity.onGround = true;
+          entity.groundRef = s;
+          break;
+        }
+      }
+    }
+  }
+
+  /**
+   * Applies moving platform displacement to an entity standing on it.
+   */
+  function applyMovingPlatform(entity, dt) {
+    if (entity.onGround && entity.groundRef && (entity.groundRef.vx || entity.groundRef.vy)) {
+      entity.x += entity.groundRef.vx * dt;
+      entity.y += entity.groundRef.vy * dt;
+    }
+  }
+
+  /**
+   * Updates movable crates (grain crates & light chaff bales).
+   */
+  function updateCrates(crates, solids, windZones, worldBounds, dt) {
+    for (let i = 0; i < crates.length; i++) {
+      const c = crates[i];
+      c.inWind = false;
+      applyMovingPlatform(c, dt);
+
+      const gravScale = c.light ? 0.72 : 1.0;
+      c.vy = Math.min(MAX_FALL_SPEED, c.vy + GRAVITY * gravScale * dt);
+
+      for (let w = 0; w < windZones.length; w++) {
+        const wz = windZones[w];
+        if (!wz.activeRect) continue;
+        if (aabbOverlap(c, wz.activeRect)) {
+          c.inWind = true;
+          const massFactor = c.light ? 1.35 : 0.42;
+          c.vx += wz.dx * wz.strength * massFactor * dt;
+          c.vy += wz.dy * wz.strength * massFactor * dt;
+        }
+      }
+
+      if (c.onGround) {
+        c.vx *= Math.pow(0.0012, dt);
+      } else {
+        c.vx *= Math.pow(0.25, dt);
+      }
+      if (Math.abs(c.vx) < 2) c.vx = 0;
+
+      const otherSolids = solids.concat(crates.filter((other) => other !== c));
+      moveAndCollide(c, otherSolids, dt);
+
+      if (c.x < 0) {
+        c.x = 0;
+        c.vx = 0;
+      } else if (c.x + c.w > worldBounds.w) {
+        c.x = worldBounds.w - c.w;
+        c.vx = 0;
+      }
+    }
+  }
+
+  global.GranaryPhysics = {
+    GRAVITY,
+    MAX_FALL_SPEED,
+    aabbOverlap,
+    circleAabbOverlap,
+    aabbIntersection,
+    moveAndCollide,
+    applyMovingPlatform,
+    updateCrates
+  };
+})(window);
