@@ -198,3 +198,349 @@
       }
       audio.setWindIntensity(windIntensity);
 
+      // Push Crates horizontally when walking into them
+      if (moveDir !== 0) {
+        const probe = {
+          x: this.x + moveDir * 3,
+          y: this.y + 4,
+          w: this.w,
+          h: this.h - 8
+        };
+        for (let i = 0; i < crates.length; i++) {
+          const c = crates[i];
+          if (aabbOverlap(probe, c)) {
+            const pushSpeed = c.light ? 195 : 145;
+            c.vx = moveDir * pushSpeed;
+          }
+        }
+      }
+
+      // Combine all solid colliders (static + closed gates + lifts + crates + active hazard barriers)
+      const allSolids = solids.concat(anemSystem.gates, anemSystem.lifts, crates, extraSolids);
+      const preImpactVy = this.vy;
+      moveAndCollide(this, allSolids, dt);
+
+      // Track falling & peak height
+      if (!this.onGround) {
+        this.peakY = Math.min(this.peakY, this.y);
+        this.isFalling = this.vy > 20;
+      } else {
+        this.peakY = this.y;
+        this.isFalling = false;
+      }
+
+      // Landing detection & safe-landing squash animation
+      if (this.onGround && !this.wasOnGround) {
+        this.lastFallDistance = Math.max(0, this.y - this.peakY);
+        this.safeLanded = this.lastFallDistance < 420 && preImpactVy < 820;
+        audio.playLand();
+        if (preImpactVy > 180) {
+          this.landTimer = this.safeLanded ? 0.14 : 0.22;
+          this._spawnDust(this.x + this.w / 2, this.y + this.h, 6, 65);
+        }
+        this.peakY = this.y;
+        this.isFalling = false;
+      }
+
+      // Footstep SFX & running dust
+      const absVx = Math.abs(this.vx);
+      if (this.onGround && absVx > 35) {
+        this.stepTimer += dt;
+        const stepInterval = absVx >= WALK_RUN_THRESHOLD ? 0.21 : 0.30;
+        if (this.stepTimer > stepInterval) {
+          this.stepTimer = 0;
+          audio.playStep();
+          if (absVx >= WALK_RUN_THRESHOLD) {
+            this._spawnDust(this.x + this.w / 2 - this.facing * 6, this.y + this.h, 2, 25);
+          }
+        }
+      } else {
+        this.stepTimer = 0.18;
+      }
+
+      this.scarfPhase += dt * (4 + windIntensity * 10 + absVx * 0.02);
+
+      // Clamp to horizontal world bounds
+      if (this.x < 0) {
+        this.x = 0;
+        this.vx = 0;
+      } else if (this.x + this.w > worldBounds.w) {
+        this.x = worldBounds.w - this.w;
+        this.vx = 0;
+      }
+
+      // Valve & Silo-Chute Rotor proximity check & interaction
+      this.nearbyValve = null;
+      this.nearbyRotor = null;
+      const interactBox = { x: this.x - 16, y: this.y - 12, w: this.w + 32, h: this.h + 24 };
+      for (let i = 0; i < anemSystem.valves.length; i++) {
+        const v = anemSystem.valves[i];
+        if (aabbOverlap(interactBox, v)) {
+          this.nearbyValve = v;
+          break;
+        }
+      }
+      if (!this.nearbyValve) {
+        for (let i = 0; i < anemSystem.rotors.length; i++) {
+          const r = anemSystem.rotors[i];
+          if (aabbOverlap(interactBox, r)) {
+            this.nearbyRotor = r;
+            break;
+          }
+        }
+      }
+
+      if (input.interactPressed) {
+        if (this.nearbyValve) {
+          anemSystem.toggleValve(this.nearbyValve);
+          this.interactTimer = 0.28;
+        } else if (this.nearbyRotor) {
+          anemSystem.rotateRotor(this.nearbyRotor, 1);
+          this.interactTimer = 0.28;
+        }
+      }
+
+      // Resolve animation state priority
+      if (this.interactTimer > 0) {
+        this.animState = 'interact';
+      } else if (!this.onGround) {
+        this.animState = this.vy < 0 ? 'jump' : 'fall';
+      } else if (this.landTimer > 0) {
+        this.animState = 'land';
+      } else if (absVx >= WALK_RUN_THRESHOLD) {
+        this.animState = 'run';
+      } else if (absVx > 20) {
+        this.animState = 'walk';
+      } else {
+        this.animState = 'idle';
+      }
+    }
+
+    takeDamage(knockDir, audio) {
+      if (this.invulnTimer > 0 || this.isDead) return false;
+      this.health = Math.max(0, this.health - 1);
+      this.invulnTimer = 1.25;
+      audio.playDamage();
+      if (this.health <= 0) {
+        this.triggerDeath();
+      } else {
+        this.vy = -340;
+        this.vx = knockDir * 220;
+      }
+      return true;
+    }
+
+    draw(ctx) {
+      // Draw dust puffs behind/around feet
+      for (let i = 0; i < this.dustPuffs.length; i++) {
+        const p = this.dustPuffs[i];
+        const alpha = (1 - p.life / p.maxLife) * 0.55;
+        ctx.fillStyle = `rgba(225, 195, 145, ${alpha.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Blink during non-lethal invulnerability
+      if (!this.isDead && this.invulnTimer > 0 && Math.floor(this.invulnTimer * 14) % 2 === 0) {
+        return;
+      }
+
+      const cx = this.x + this.w / 2;
+      const bottomY = this.y + this.h;
+
+      // Pose parameters per animation state
+      let scaleX = 1;
+      let scaleY = 1;
+      let lean = 0;
+      let bobY = 0;
+      let legA = 0;
+      let legB = 0;
+      let armFront = 0;
+      let armBack = 0;
+      let collapseRot = 0;
+
+      switch (this.animState) {
+        case 'idle': {
+          bobY = Math.sin(this.animTime * 3.2) * 1.4;
+          armFront = Math.sin(this.animTime * 2.1) * 0.08;
+          armBack = -armFront;
+          break;
+        }
+        case 'walk': {
+          const cyc = this.animTime * 10;
+          bobY = Math.abs(Math.sin(cyc)) * -2.2;
+          lean = this.facing * 0.06;
+          legA = Math.sin(cyc) * 6.5;
+          legB = -legA;
+          armFront = -Math.sin(cyc) * 0.45;
+          armBack = Math.sin(cyc) * 0.45;
+          break;
+        }
+        case 'run': {
+          const cyc = this.animTime * 16;
+          bobY = Math.abs(Math.sin(cyc)) * -3.5;
+          lean = this.facing * 0.16;
+          scaleX = 1.04;
+          scaleY = 0.96;
+          legA = Math.sin(cyc) * 10;
+          legB = -legA;
+          armFront = -Math.sin(cyc) * 0.85;
+          armBack = Math.sin(cyc) * 0.85;
+          break;
+        }
+        case 'jump': {
+          scaleX = 0.92;
+          scaleY = 1.08;
+          lean = this.facing * 0.08;
+          legA = 4;
+          legB = -5;
+          armFront = -1.25;
+          armBack = -0.8;
+          break;
+        }
+        case 'fall': {
+          scaleX = 0.96;
+          scaleY = 1.04;
+          lean = this.facing * -0.05;
+          legA = -3;
+          legB = 4;
+          armFront = -2.1;
+          armBack = -1.9;
+          break;
+        }
+        case 'land': {
+          scaleX = 1.16;
+          scaleY = 0.84;
+          bobY = 3;
+          legA = 4;
+          legB = -4;
+          armFront = 0.45;
+          armBack = -0.45;
+          break;
+        }
+        case 'interact': {
+          lean = this.facing * 0.14;
+          const reach = Math.sin((1 - this.interactTimer / 0.28) * Math.PI);
+          armFront = -0.9 - reach * 0.5;
+          armBack = 0.25;
+          break;
+        }
+        case 'death': {
+          const t = Math.min(1, this.deathTimer / 0.45);
+          collapseRot = this.facing * (-Math.PI / 2) * t;
+          bobY = t * 14;
+          armFront = -0.7 * t;
+          armBack = 0.8 * t;
+          break;
+        }
+      }
+
+      ctx.save();
+      ctx.translate(cx, bottomY);
+      this.visualLean += (lean - this.visualLean) * 0.24;
+      ctx.rotate(collapseRot + this.visualLean);
+      ctx.scale(scaleX, scaleY);
+      ctx.translate(0, -this.h + bobY);
+
+      // Fluttering scarf
+      ctx.strokeStyle = '#d95b5b';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, 16);
+      const scarfLift = this.animState === 'fall' ? -7 : 3;
+      ctx.quadraticCurveTo(
+        -this.facing * 12,
+        14 + Math.sin(this.scarfPhase) * 4 + scarfLift * 0.4,
+        -this.facing * 21,
+        17 + Math.cos(this.scarfPhase) * 5 + scarfLift
+      );
+      ctx.stroke();
+
+      // Back arm
+      this._drawArm(ctx, 0, 18, armBack * this.facing, '#8f622c');
+
+      // Legs
+      ctx.strokeStyle = '#3a2f25';
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-4, 31);
+      ctx.lineTo(-4 + legA, this.h - 1);
+      ctx.moveTo(4, 31);
+      ctx.lineTo(4 + legB, this.h - 1);
+      ctx.stroke();
+
+      // Canvas Coat Body
+      ctx.fillStyle = '#c88d44';
+      ctx.strokeStyle = '#5e401d';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-11, 14, 22, 20, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // Front arm
+      this._drawArm(ctx, this.facing * 2, 18, armFront * this.facing, '#dba055');
+
+      // Head
+      ctx.fillStyle = '#f2cfa0';
+      ctx.beginPath();
+      ctx.arc(0, 9, 8.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Technician Cap & Brass Goggles
+      ctx.fillStyle = '#4e3c2c';
+      ctx.beginPath();
+      ctx.arc(0, 6, 9, Math.PI, 0);
+      ctx.fill();
+
+      const goggleX = this.facing > 0 ? 4 : -4;
+      ctx.fillStyle = this.isDead ? '#6e4949' : '#5ec2b7';
+      ctx.strokeStyle = '#e6a23c';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(goggleX, 8, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+
+      // Prompt above nearby valve or rotor
+      const promptTarget = this.nearbyValve || this.nearbyRotor;
+      if (promptTarget && !this.isDead) {
+        const vx = promptTarget.x + promptTarget.w / 2;
+        const vy = promptTarget.y - 24;
+        ctx.fillStyle = 'rgba(20, 17, 14, 0.88)';
+        ctx.strokeStyle = '#e6a23c';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(vx - 14, vy - 12, 28, 18, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#f3e8d2';
+        ctx.font = 'bold 11px Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('E', vx, vy + 1);
+      }
+    }
+
+    _drawArm(ctx, ox, oy, angle, color) {
+      ctx.save();
+      ctx.translate(ox, oy);
+      ctx.rotate(angle);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, 12);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  global.GranaryPlayer = Player;
+})(window);
