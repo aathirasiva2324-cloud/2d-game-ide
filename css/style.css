@@ -1,0 +1,190 @@
+:root {
+  --bg-deep: #14110e;
+  --bg-panel: #1f1a15;
+  --bg-plate: #2a231c;
+  --border-brass: #b88a44;
+  --border-dark: #4a3c2c;
+  --text-main: #f3e8d2;
+  --text-muted: #b09e82;
+  --accent-amber: #e6a23c;
+  --accent-cyan: #5ec2b7;
+  --accent-green: #69c97a;
+  --accent-red: #d95b5b;
+  --font-sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "Consolas", "Courier New", monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 35%, #231c15 0%, var(--bg-deep) 75%);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+#game-shell {
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100vh;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* HUD Bar */
+.hud-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  background: linear-gradient(180deg, #272018 0%, #1b1611 100%);
+  border-bottom: 2px solid var(--border-dark);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  z-index: 10;
+  flex-shrink: 0;
+}
+
+.hud-group {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.hud-badge {
+  display: flex;
+  flex-direction: column;
+  background: #14100c;
+  border: 1px solid var(--border-brass);
+  border-radius: 4px;
+  padding: 3px 9px;
+}
+
+.hud-label {
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.hud-value {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent-amber);
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.hud-title-wrap {
+  display: flex;
+  flex-direction: column;
+}
+
+.hud-level-name {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.hud-level-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* Anemometer HUD chips */
+.hud-anemometers {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.anem-chip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px;
+  background: #16120e;
+  border: 1px solid var(--border-dark);
+  border-radius: 20px;
+  font-size: 12px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.anem-chip.active {
+  border-color: var(--accent-green);
+  box-shadow: 0 0 10px rgba(105, 201, 122, 0.25);
+}
+
+.anem-chip.mismatch {
+  border-color: rgba(217, 91, 91, 0.65);
+}
+
+.anem-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent-red);
+  box-shadow: 0 0 5px rgba(217, 91, 91, 0.55);
+  transition: background 0.2s, box-shadow 0.2s;
+}
+
+.anem-chip.active .anem-dot {
+  background: var(--accent-green);
+  box-shadow: 0 0 6px var(--accent-green);
+}
+
+.anem-rpm {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-main);
+}
+
+/* Move Budget HUD */
+.hud-moves-box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: #14100c;
+  border: 1px solid var(--border-brass);
+  border-radius: 5px;
+  padding: 3px 12px;
+  min-width: 78px;
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s;
+}
+
+.hud-moves-box.low {
+  border-color: var(--accent-amber);
+  box-shadow: 0 0 10px rgba(230, 162, 60, 0.35);
+  animation: pulseWarn 0.9s infinite alternate;
+}
+
+.hud-moves-box.empty {
+  border-color: var(--accent-red);
+  box-shadow: 0 0 12px rgba(217, 91, 91, 0.45);
+}
+
+.hud-moves-box.pop-consume {
+  animation: popConsume 0.32s ease-out;
+}
+
+.hud-moves-box.pop-refund {
+  animation: popRefund 0.42s ease-out;
+}
+
