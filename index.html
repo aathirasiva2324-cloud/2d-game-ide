@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G0535: Granary Anemometer</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <!-- Top HUD Bar (outside canvas stage so gameplay is never obscured) -->
+    <header id="hud-bar" class="hud-bar hidden" aria-label="Game Status">
+      <div class="hud-group hud-left">
+        <div class="hud-brand">
+          <span class="hud-brand-code">G0535</span>
+          <span class="hud-brand-title">GRANARY ANEMOMETER</span>
+        </div>
+        <div class="hud-badge">
+          <span id="hud-level-code" class="hud-label">G0535-A</span>
+          <span id="hud-level-name" class="hud-level-name">Controlled Tutorial Room</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-center">
+        <div class="hud-badge hud-rotors-badge" aria-label="Completed Rotor Alignments">
+          <span class="hud-label">ROTORS</span>
+          <span id="hud-rotors" class="hud-value mono">0/2</span>
+        </div>
+        <div id="hud-anemometers" class="hud-anemometers" aria-label="Wind-Speed Gauges"></div>
+      </div>
+
+      <div class="hud-group hud-right">
+        <div id="hud-moves-box" class="hud-moves-box" aria-label="Move Budget">
+          <span class="hud-label">MOVES</span>
+          <div class="hud-moves-row">
+            <span id="hud-moves" class="hud-value mono">5</span>
+            <span id="hud-moves-delta" class="hud-moves-delta"></span>
+          </div>
+          <span id="hud-moves-warn" class="hud-moves-warn hidden">LOW MOVES</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">STATUS</span>
+          <span id="hud-player-status" class="hud-status-pill">READY</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">TIME</span>
+          <span id="hud-timer" class="hud-value mono">00:00</span>
+        </div>
+        <div class="hud-actions">
+          <button id="btn-mute" class="icon-btn" title="Toggle Audio (M)" aria-label="Toggle Audio">🔊</button>
+          <button id="btn-restart" class="icon-btn" title="Restart Sector (R)" aria-label="Restart Sector">↺</button>
+          <button id="btn-pause" class="icon-btn" title="Pause (Esc)" aria-label="Pause Game">⏸</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Non-blocking Visual Notification Banner -->
+    <div id="hud-toast" class="hud-toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- Interactive Contextual Tutorial Card -->
+    <aside id="tutorial-panel" class="tutorial-panel hidden" aria-label="Interactive Tutorial">
+      <div class="tut-header">
+        <span id="tut-step" class="tut-step">TUTORIAL 1 / 8</span>
+        <button id="btn-tut-skip" class="tut-skip-btn">SKIP TUTORIAL</button>
+      </div>
+      <div id="tut-title" class="tut-title">1. MOVE CHARACTER</div>
+      <p id="tut-body" class="tut-body">Use A / D or Left / Right arrows to move across the granary floor.</p>
+      <div class="tut-footer">
+        <button id="btn-tut-next" class="btn btn-primary btn-sm">NEXT</button>
+      </div>
+    </aside>
+
+    <!-- Responsive 2D Canvas Stage -->
+    <main id="canvas-stage">
+      <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+      <!-- Title Screen Overlay -->
+      <section id="overlay-title" class="overlay overlay-menu active">
+        <div class="panel title-panel">
+          <div class="plate-rivets"><span></span><span></span><span></span><span></span></div>
+          <div class="designation">FACILITY DESIGNATION // G0535</div>
+          <h1 class="game-title animated-title">GRANARY ANEMOMETER</h1>
+          <p class="game-subtitle">
+            Balance pneumatic airflows, rotate 360° silo-chute rotors, and equalize every tower wind-speed gauge.
+          </p>
