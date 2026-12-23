@@ -218,3 +218,143 @@
       this.canvas.addEventListener(
         'touchstart',
         (e) => {
+          if (this.state !== 'playing' || !this.anemSystem) return;
+          this.audio.init();
+          const touch = e.changedTouches[0];
+          if (!touch) return;
+          const pt = toWorld(touch.clientX, touch.clientY);
+          for (let i = 0; i < this.anemSystem.rotors.length; i++) {
+            const r = this.anemSystem.rotors[i];
+            const cx = r.x + r.w / 2;
+            const cy = r.y + r.h / 2;
+            if (Math.hypot(pt.x - cx, pt.y - cy) <= 42) {
+              e.preventDefault();
+              this.anemSystem.rotateRotor(r, 1);
+              break;
+            }
+          }
+        },
+        { passive: false }
+      );
+
+      // Mobile on-screen directional, jump & interact buttons
+      const bindHold = (id, onDown, onUp) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const start = (e) => {
+          e.preventDefault();
+          this.audio.init();
+          el.classList.add('pressed');
+          onDown();
+        };
+        const end = (e) => {
+          e.preventDefault();
+          el.classList.remove('pressed');
+          onUp();
+        };
+        el.addEventListener('touchstart', start, { passive: false });
+        el.addEventListener('touchend', end, { passive: false });
+        el.addEventListener('touchcancel', end, { passive: false });
+        el.addEventListener('mousedown', start);
+        el.addEventListener('mouseup', end);
+        el.addEventListener('mouseleave', end);
+      };
+
+      bindHold('touch-left', () => { this.input.left = true; }, () => { this.input.left = false; });
+      bindHold('touch-right', () => { this.input.right = true; }, () => { this.input.right = false; });
+      bindHold(
+        'touch-jump',
+        () => {
+          if (!this.input.jumpHeld) this.input.jumpPressed = true;
+          this.input.jumpHeld = true;
+        },
+        () => { this.input.jumpHeld = false; }
+      );
+      bindHold('touch-interact', () => { this.input.interactPressed = true; }, () => {});
+    }
+
+    startLevel(index) {
+      this.audio.init();
+      this.currentLevelIndex = index;
+      if (index === 0) {
+        this.totalRunTime = 0;
+        this.totalResets = 0;
+      }
+      this.levelResets = 0;
+      this._loadCurrentLevel();
+      this.state = 'playing';
+      this.previousState = 'playing';
+      this.audio.setMachineryActive(true);
+      this.ui.hideAllOverlays();
+      this.ui.showHUD(true);
+    }
+
+    _loadCurrentLevel() {
+      this.level = global.GranaryLevels.getLevel(this.currentLevelIndex);
+      this.crates = (this.level.crates || []).map((c) => ({ ...c }));
+      this.anemSystem = new global.GranaryAnemometerSystem(this.level);
+      this.hazardSystem = new global.GranaryHazardSystem(this.level);
+      this.player = new global.GranaryPlayer(this.level.spawn.x, this.level.spawn.y);
+      this.activeCheckpoint = { x: this.level.spawn.x, y: this.level.spawn.y };
+      this.checkpoints = (this.level.checkpoints || []).map((cp) => ({
+        ...cp,
+        w: cp.w || 26,
+        h: cp.h || 46,
+        activated: false
+      }));
+      this.levelTimer = 0;
+      this.shakeTimer = 0;
+      this.fadeAlpha = 1;
+      this.ui.setLevelInfo(this.level);
+      this.tutorial.startForLevel(this.currentLevelIndex, this.player);
+    }
+
+    restartLevel() {
+      if (!this.level) return;
+      this.levelResets += 1;
+      this.totalResets += 1;
+      this._loadCurrentLevel();
+      this.state = 'playing';
+      this.ui.hideAllOverlays();
+      this.ui.showHUD(true);
+    }
+
+    respawnAtCheckpoint() {
+      if (!this.level) return;
+      this.levelResets += 1;
+      this.totalResets += 1;
+      this.player.reset(this.activeCheckpoint.x, this.activeCheckpoint.y);
+      this.player.invulnTimer = 1.0;
+    }
+
+    triggerFailure(reason, canCheckpointRetry = true) {
+      this.state = 'failure';
+      this._failureCanCheckpoint = canCheckpointRetry;
+      this.audio.setWindIntensity(0);
+      this.audio.setMachineryActive(false);
+      this.tutorial.hide();
+      this.ui.showFailure(
+        this.level,
+        reason,
+        canCheckpointRetry,
+        this.anemSystem ? this.anemSystem.movesUsed : 0,
+        this.levelTimer
+      );
+    }
+
+    retryAfterFailure() {
+      if (!this.level) return;
+      if (this._failureCanCheckpoint) {
+        this.respawnAtCheckpoint();
+        this.state = 'playing';
+        this.audio.setMachineryActive(true);
+        this.ui.hideAllOverlays();
+        this.tutorial.startForLevel(this.currentLevelIndex, this.player);
+      } else {
+        this.restartLevel();
+      }
+    }
+
+    nextLevel() {
+      if (this.currentLevelIndex + 1 < global.GranaryLevels.getCount()) {
+        this.startLevel(this.currentLevelIndex + 1);
