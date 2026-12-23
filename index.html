@@ -1,13 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>G0535: Granary Anemometer</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
-
 <body>
   <div id="game-shell">
     <!-- Top HUD Bar (outside canvas stage so gameplay is never obscured) -->
@@ -85,3 +83,212 @@
           <p class="game-subtitle">
             Balance pneumatic airflows, rotate 360° silo-chute rotors, and equalize every tower wind-speed gauge.
           </p>
+          <div class="menu-stack">
+            <button id="btn-start" class="btn btn-primary">PLAY</button>
+            <button id="btn-level-select" class="btn btn-secondary">LEVEL SELECTION</button>
+            <div class="menu-row-3">
+              <button id="btn-instructions" class="btn btn-secondary">INSTRUCTIONS</button>
+              <button id="btn-settings" class="btn btn-secondary">SETTINGS</button>
+              <button id="btn-credits" class="btn btn-secondary">CREDITS</button>
+            </div>
+            <button id="btn-exit" class="btn btn-ghost">EXIT</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sector Select Overlay -->
+      <section id="overlay-levels" class="overlay overlay-menu">
+        <div class="panel levels-panel">
+          <div class="plate-rivets"><span></span><span></span><span></span><span></span></div>
+          <div class="designation">G0535 // SECTOR DIRECTORY</div>
+          <h2 class="panel-title">LEVEL SELECTION</h2>
+          <p class="game-subtitle">Complete Level 1 to unlock the High-Pressure Finale.</p>
+          <div id="level-grid" class="level-grid"></div>
+          <div class="btn-row">
+            <button id="btn-levels-back" class="btn btn-secondary">RETURN</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Instructions Overlay -->
+      <section id="overlay-instructions" class="overlay overlay-menu">
+        <div class="panel">
+          <div class="plate-rivets"><span></span><span></span><span></span><span></span></div>
+          <div class="designation">OPERATIONS MANUAL // G0535</div>
+          <h2 class="panel-title">INSTRUCTIONS</h2>
+          <div class="controls-grid">
+            <div class="ctrl-item"><kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd> <span>Move &amp; Climb</span></div>
+            <div class="ctrl-item"><kbd>Space</kbd> / <kbd>W</kbd> <span>Jump &amp; Ride Updraft</span></div>
+            <div class="ctrl-item"><kbd>E</kbd> or <kbd>Click</kbd> <span>Rotate Rotors &amp; Valves</span></div>
+            <div class="ctrl-item"><kbd>R</kbd> <span>Restart</span> &nbsp; <kbd>Esc</kbd> <span>Pause</span></div>
+          </div>
+          <div class="stats-box" style="text-align: left;">
+            <div>• <strong>Equalize Gauges:</strong> Rotate silo-chute rotors so every tower gauge reads <strong>65 KT</strong> (Green).</div>
+            <div>• <strong>Move Budget:</strong> Each rotation costs 1 move; exact alignment grants a <strong>+1 REFUND</strong>.</div>
+            <div>• <strong>Hazards:</strong> Watch warning beacons before auger hoppers, barriers, and chutes activate.</div>
+          </div>
+          <div class="btn-row">
+            <button id="btn-instructions-back" class="btn btn-primary">RETURN</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Settings Overlay -->
+      <section id="overlay-settings" class="overlay overlay-menu">
+        <div class="panel compact-panel">
+          <div class="plate-rivets"><span></span><span></span><span></span><span></span></div>
+          <div class="designation">SYSTEM PREFERENCES</div>
+          <h2 class="panel-title">SETTINGS</h2>
+          <div class="settings-list">
+            <div class="setting-row">
+              <span>Music Volume</span>
+              <input id="slider-music" class="vol-slider" type="range" min="0" max="100" value="45" aria-label="Music Volume" />
+            </div>
+            <div class="setting-row">
+              <span>SFX Volume</span>
+              <input id="slider-sfx" class="vol-slider" type="range" min="0" max="100" value="70" aria-label="SFX Volume" />
+            </div>
+            <div class="setting-row">
+              <span>Master Audio</span>
+              <button id="btn-settings-mute" class="btn btn-secondary btn-sm">SOUND: ON</button>
+            </div>
+            <div class="setting-row">
+              <span>Sector Progress</span>
+              <button id="btn-reset-progress" class="btn btn-ghost btn-sm">RESET SAVE</button>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button id="btn-settings-back" class="btn btn-primary">RETURN</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Credits Overlay -->
+      <section id="overlay-credits" class="overlay overlay-menu">
+        <div class="panel compact-panel">
+          <div class="plate-rivets"><span></span><span></span><span></span><span></span></div>
+          <div class="designation">FACILITY ARCHIVE</div>
+          <h2 class="panel-title">CREDITS</h2>
+          <div class="stats-box">
+            <div><strong>G0535: Granary Anemometer</strong></div>
+            <div>2D HTML5 Canvas Platformer-Puzzle</div>
+            <div>Procedural Web Audio &amp; Parallax Engine</div>
+          </div>
+          <div class="btn-row">
+            <button id="btn-credits-back" class="btn btn-primary">RETURN</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Exit Overlay (fallback if browser blocks window.close) -->
+      <section id="overlay-exit" class="overlay overlay-menu">
+        <div class="panel compact-panel">
+          <div class="plate-rivets"><span></span><span></span><span></span><span></span></div>
+          <div class="designation">SESSION TERMINATED</div>
+          <h2 class="panel-title">SHUTDOWN COMPLETE</h2>
+          <p class="game-subtitle">You may safely close this browser tab, or return to the main menu.</p>
+          <div class="btn-row">
+            <button id="btn-exit-return" class="btn btn-primary">RETURN TO MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section id="overlay-pause" class="overlay">
+        <div class="panel compact-panel">
+          <div class="plate-rivets"><span></span><span></span><span></span><span></span></div>
+          <div class="designation">AIRFLOW SUSPENDED</div>
+          <h2 class="panel-title">PAUSED</h2>
+          <div class="btn-stack">
+            <button id="btn-resume" class="btn btn-primary">RESUME</button>
+            <button id="btn-pause-restart" class="btn btn-secondary">RESTART SECTOR</button>
+            <button id="btn-pause-levels" class="btn btn-secondary">SECTOR SELECT</button>
+            <button id="btn-pause-title" class="btn btn-ghost">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sector Complete Overlay -->
+      <section id="overlay-complete" class="overlay">
+        <div class="panel compact-panel">
+          <div class="plate-rivets"><span></span><span></span><span></span><span></span></div>
+          <div class="designation">HATCH UNSEALED // SUCCESS</div>
+          <h2 id="complete-title" class="panel-title">SECTOR CLEARED</h2>
+          <div id="complete-stats" class="stats-box"></div>
+          <div class="btn-stack">
+            <button id="btn-next-level" class="btn btn-primary">CONTINUE</button>
+            <button id="btn-replay-level" class="btn btn-secondary">REPLAY SECTOR</button>
+            <button id="btn-complete-levels" class="btn btn-ghost">SECTOR SELECT</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Failure Overlay -->
+      <section id="overlay-failure" class="overlay">
+        <div class="panel compact-panel">
+          <div class="plate-rivets"><span></span><span></span><span></span><span></span></div>
+          <div class="designation" style="color: var(--accent-red);">SECTOR FAILURE // OPERATION HALTED</div>
+          <h2 id="failure-title" class="panel-title">OPERATION FAILED</h2>
+          <p id="failure-reason" class="game-subtitle">You touched an active industrial hazard.</p>
+          <div id="failure-stats" class="stats-box"></div>
+          <div class="btn-stack">
+            <button id="btn-failure-retry" class="btn btn-primary">RETRY</button>
+            <button id="btn-failure-restart" class="btn btn-secondary">RESTART SECTOR</button>
+            <button id="btn-failure-menu" class="btn btn-ghost">RETURN TO MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Victory Overlay -->
+      <section id="overlay-victory" class="overlay">
+        <div class="panel compact-panel">
+          <div class="plate-rivets"><span></span><span></span><span></span><span></span></div>
+          <div class="designation">FACILITY G0535 // ALL VENTED</div>
+          <h2 class="panel-title">TOWER STABILIZED</h2>
+          <p class="game-subtitle">
+            Every anemometer across Granary G0535 is calibrated and spinning within safe pneumatic tolerances.
+          </p>
+          <div id="victory-stats" class="stats-box"></div>
+          <div class="btn-stack">
+            <button id="btn-victory-levels" class="btn btn-primary">SECTOR SELECT</button>
+            <button id="btn-victory-title" class="btn btn-secondary">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Mobile On-Screen Controls (docked below canvas so gameplay is unobstructed) -->
+    <nav id="mobile-controls" class="mobile-controls hidden" aria-label="Touch Controls">
+      <div class="touch-pad">
+        <button id="touch-left" class="touch-btn" aria-label="Move Left">◀</button>
+        <button id="touch-right" class="touch-btn" aria-label="Move Right">▶</button>
+      </div>
+      <div class="touch-actions">
+        <button id="touch-interact" class="touch-btn touch-act" aria-label="Interact">E</button>
+        <button id="touch-jump" class="touch-btn touch-jump" aria-label="Jump">JUMP</button>
+      </div>
+    </nav>
+
+    <!-- Bottom Footer Hint -->
+    <footer id="hud-footer" class="hud-footer hidden">
+      <span>Move: <kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd></span>
+      <span>Jump / Glide: <kbd>Space</kbd> / <kbd>W</kbd></span>
+      <span>Valve: <kbd>E</kbd></span>
+      <span>Restart: <kbd>R</kbd></span>
+      <span>Pause: <kbd>Esc</kbd></span>
+    </footer>
+  </div>
+
+  <!-- Game Modules (ordered by dependency) -->
+  <script src="js/audio.js"></script>
+  <script src="js/physics.js"></script>
+  <script src="js/environment.js"></script>
+  <script src="js/anemometer.js"></script>
+  <script src="js/hazards.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/tutorial.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/engine.js"></script>
+</body>
+</html>
